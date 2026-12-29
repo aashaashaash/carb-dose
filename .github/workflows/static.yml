@@ -1,0 +1,38 @@
+name: Deploy Carb & Dose web app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare verified distribution
+        run: |
+          mkdir -p public
+          unzip -q web-app-v2.zip -d public
+          unzip -q web-renderer-v2.zip -d public
+          test -s public/index.html
+          test -s public/app/main.dart.js
+          test -s public/app/manifest.json
+          test -s public/api/v1/catalog.json
+          test ! -e public/easy/index.html
+          touch public/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
