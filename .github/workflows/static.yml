@@ -53,26 +53,24 @@ jobs:
           orzo['aliases']=list(dict.fromkeys([old,*orzo['aliases'],'معكرونة لسان العصفور مع كرات اللحم']))
           orzo['note']='لسان العصفور نوع من المعكرونة ويحتوي على الكربوهيدرات. هذا الطبق غير مفعل للحساب حتى تحديد وزن المعكرونة المطبوخة ونسبة اللحم والمرق.'
           orzo['note_en']='Orzo is pasta and contains carbohydrate. This mixed dish is disabled until its recipe and cooked component weights are verified.'
-          # Research the Iraqi milk halwa recipe without guessing a finished weight.
+          # User-defined milk powder recipe; coefficient is calculated for uncooked ingredient weight.
           milk=by_id['legacy_pending_089']
           assert milk['calculation_mode']=='pending' and not milk['enabled']
-          milk['name']='حلاوة الحليب العراقية مع الطحين والنشا'
-          milk['name_en']='Iraqi milk halwa with flour and cornstarch'
-          milk['aliases']=['حلاوة حليب مع طحين','حلاوة الحليب','حلاوة حليب','حلاوة جكليتية']
+          milk['name']='حلاوة الحليب البودرة مع الطحين'
+          milk['name_en']='Milk powder halwa with flour'
+          milk['aliases']=['حلاوة حليب مع طحين','حلاوة الحليب','حلاوة حليب','حلاوة جكليتية','حلاوة حليب بودرة','حلاوة الحليب البودرة']
           milk['preparation_state']='cooked'
-          milk['note']='وصفة عراقية مرجعية: 150 غ حليب بودرة كامل، 100 غ طحين، 50 غ نشا ذرة، 270 غ سكر، 200 مل زيت وماء للقطر. مجموع الكارب التقريبي للدفعة كاملة 449.5 غ عند استخدام كل القطر، بدون مكسرات. لحساب معامل الحصة يجب وزن الطبخة النهائية بعد الطبخ؛ لا يوجد وزن نهائي موثق، لذلك يبقى حساب المعامل غير مفعل.'
-          milk['note_en']='Reference Iraqi recipe: 150 g whole milk powder, 100 g flour, 50 g cornstarch, 270 g sugar, 200 ml oil and water for syrup. Approx. 449.5 g carbohydrate in the entire batch if all syrup is used, excluding nuts. Finished cooked weight must be measured before assigning a per-gram coefficient; calculation remains disabled.'
+          milk['note']='الوصفة المحلية المقترحة: 50% حليب بودرة كامل الدسم، 25% طحين، 12.5% زيت، 12.5% سكر بالوزن. مجموع الكارب 50.785 غ لكل 100 غ من المكونات قبل الطبخ، أي معامل 0.50785 للخليط قبل الطبخ. يختلف معامل الحلاوة النهائية حسب فقد الماء أو إضافة القطر؛ يلزم قياس وزنها بعد الطبخ قبل تفعيل حساب الجرعات.'
+          milk['note_en']='User-proposed recipe by ingredient weight: 50% whole milk powder, 25% flour, 12.5% oil and 12.5% sugar. The uncooked mixture has 50.785 g carbohydrate per 100 g (factor 0.50785). Finished weight must be measured before enabling calculations; added syrup or moisture changes alter the result.'
           milk['sources']=[
-              {'label':'Huda Iraqi Kitchen - Iraqi milk halwa recipe (ingredient quantities only)','url':'https://www.youtube.com/watch?v=zgjJzK0NGPQ'},
               {'label':'USDA milk powder','url':'https://fdc.nal.usda.gov/food-details/173454/nutrients','original_amount_per100g':38.42},
               {'label':'USDA wheat flour','url':'https://fdc.nal.usda.gov/food-details/169761/nutrients','original_amount_per100g':76.31},
-              {'label':'USDA cornstarch','url':'https://fdc.nal.usda.gov/food-details/169698/nutrients','original_amount_per100g':91.27},
               {'label':'USDA sugar','url':'https://fdc.nal.usda.gov/food-details/169655/nutrients','original_amount_per100g':99.98}
           ]
-          milk['recipe_research']={'total_batch_carbs_g':449.521,'finished_weight_g':None,'status':'yield_required'}
+          milk['recipe_research']={'ingredient_weight_percent':{'whole_milk_powder':50,'wheat_flour':25,'oil':12.5,'sugar':12.5},'uncooked_carbs_per100g':50.785,'finished_weight_g':None,'status':'yield_required'}
           assert milk['carbs_per100g'] is None and orzo['carbs_per100g'] is None
           assert len(data['foods'])==len(by_id)
-          data['version']=19
+          data['version']=20
           data['updated_at']='2027-01-01T00:00:00Z'
           catalog.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           print('Removed pending breads:',len(removed),'Remaining pending:',sum(not x['enabled'] for x in foods))
@@ -90,16 +88,16 @@ jobs:
                       changed+=n
           assert changed, 'Support label not found; refusing to deploy'
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v7.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v8.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v7.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v7.dart.js"'))
+          (p/'flutter_bootstrap.v8.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v8.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v7.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v7.js'))
+          (p/'pdf_setup.v8.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v8.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          (p/'index.html').write_text(h.replace('src="pdf_setup.mjs"','src="pdf_setup.v7.mjs"'))
+          (p/'index.html').write_text(h.replace('src="pdf_setup.mjs"','src="pdf_setup.v8.mjs"'))
           PY
           test -s public/index.html
           test -s public/app/main.dart.js
