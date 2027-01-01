@@ -24,10 +24,11 @@ jobs:
           mkdir -p public
           unzip -q web-app-v3.zip -d public
           unzip -q web-renderer-v3.zip -d public
-          unzip -q web-preview-v4.zip -d public
-          unzip -q web-preview-renderer-v4.zip -d public
+          unzip -q web-preview-v5.zip -d public
+          unzip -q web-preview-renderer-v5.zip -d public
           test -s public/preview/main.dart.js
           test -s public/preview/manifest.json
+          test -s public/preview/assets/assets/data/food_catalog.json
           test -s public/index.html
           test -s public/app/main.dart.js
           test -s public/app/manifest.json
