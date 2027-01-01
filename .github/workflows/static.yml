@@ -29,6 +29,22 @@ jobs:
           test -s public/preview/main.dart.js
           test -s public/preview/manifest.json
           test -s public/preview/assets/assets/data/food_catalog.json
+          # Use distinct preview entrypoint file names to avoid a stale cached interface.
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          p=Path('public/preview')
+          shutil.copyfile(p/'main.dart.js',p/'main.v5.dart.js')
+          b=(p/'flutter_bootstrap.js').read_text()
+          assert '"mainJsPath":"main.dart.js"' in b
+          (p/'flutter_bootstrap.v5.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v5.dart.js"'))
+          m=(p/'pdf_setup.mjs').read_text()
+          assert './flutter_bootstrap.js' in m
+          (p/'pdf_setup.v5.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v5.js'))
+          h=(p/'index.html').read_text()
+          assert 'src="pdf_setup.mjs"' in h
+          (p/'index.html').write_text(h.replace('src="pdf_setup.mjs"','src="pdf_setup.v5.mjs"'))
+          PY
           test -s public/index.html
           test -s public/app/main.dart.js
           test -s public/app/manifest.json
