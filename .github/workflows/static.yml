@@ -87,17 +87,66 @@ jobs:
                       js=js.replace('"'+a+'"','"'+b+'"')
                       changed+=n
           assert changed, 'Support label not found; refusing to deploy'
+          # Retain the existing medical-use limitation; remove the preview label only.
+          for source,target in [('نسخة تجريبية للواجهة – ليست للاستخدام العلاجي','ليست للاستخدام العلاجي'),('Interface preview · Not for treatment','Not for treatment')]:
+              for a,b in {(source,target),(escaped(source),escaped(target))}:
+                  js=js.replace(a,b)
+          assert 'نسخة تجريبية' not in js and escaped('نسخة تجريبية') not in js
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v8.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v9.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v8.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v8.dart.js"'))
+          (p/'flutter_bootstrap.v9.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v9.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v8.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v8.js'))
+          (p/'pdf_setup.v9.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v9.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          (p/'index.html').write_text(h.replace('src="pdf_setup.mjs"','src="pdf_setup.v8.mjs"'))
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v9.mjs"')
+          assert '</body>' in h
+          help_html = r'''
+          <style>
+          #cd-help{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);z-index:2147483000;display:flex;align-items:center;gap:5px;border:1px solid #e7b643;border-radius:24px;background:#064d4a;color:#fff;padding:11px 14px;font:700 14px system-ui;box-shadow:0 3px 12px #0003;cursor:pointer;touch-action:manipulation}
+          #cd-panel{position:fixed;inset:auto 10px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:2147483001;margin:0 auto;max-width:430px;max-height:80dvh;overflow:auto;padding:16px;border:1px solid #e5bc62;border-radius:20px;background:#fff;color:#153d3b;box-shadow:0 8px 40px #002e2b5c;font:16px/1.65 system-ui;direction:rtl}
+          #cd-panel[hidden],#cd-camera[hidden]{display:none!important}
+          #cd-panel h2{font-size:20px;margin:0}#cd-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+          #cd-panel button{border:1px solid #c7ded9;border-radius:12px;background:#eef7f3;color:#064d4a;font:700 15px system-ui;padding:11px;cursor:pointer;min-height:44px}
+          #cd-panel .cd-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+          #cd-panel details{padding:10px 4px;border-bottom:1px solid #e4ebe8}#cd-panel summary{font-weight:700;cursor:pointer}#cd-panel p{margin:6px 0}
+          #cd-panel input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #9cbcb4;border-radius:10px;font:16px system-ui}
+          #cd-camera{width:100%;max-height:200px;background:#162c2a;border-radius:10px}#cd-result{margin-block:6px}
+          </style>
+          <button id="cd-help" type="button" aria-controls="cd-panel" aria-expanded="false">☰ المساعدة</button>
+          <section id="cd-panel" hidden aria-label="الأسئلة وطريقة الاستخدام">
+          <header><h2>الأسئلة وطريقة الاستخدام</h2><button id="cd-close" type="button" aria-label="إغلاق">✕</button></header>
+          <div class="cd-tools"><button id="cd-voice" type="button">🎙 البحث الصوتي</button><button id="cd-barcode" type="button">▥ الباركود</button></div>
+          <div id="cd-tools-area" hidden>
+          <p id="cd-status" role="status"></p><video id="cd-camera" hidden muted playsinline></video>
+          <label for="cd-result">اسم الطعام أو رقم الباركود</label><input id="cd-result" autocomplete="off" placeholder="اكتب هنا أو استخدم الصوت">
+          <div class="cd-tools"><button id="cd-copy" type="button">نسخ البحث</button><button id="cd-stop" type="button">إيقاف</button></div>
+          </div>
+          <details><summary>كيف أختار الأطعمة؟</summary><p>افتح قائمة الأطعمة، وابحث عن اسم الطعام واضغط عليه لإضافته إلى وجبتك. تبقى الأطعمة المختارة في قسم الوجبة.</p></details>
+          <details><summary>كيف أضيف الوزن أو أعدّل الوجبة؟</summary><p>أدخل وزن كل طعام بالغرام في قسم الوجبة. يمكنك تعديل الوزن أو إزالة الطعام من الوجبة، ثم مراجعة المجموع.</p></details>
+          <details><summary>كيف أبحث بالصوت؟</summary><p>اختر البحث الصوتي واسمح بالميكروفون إذا طلب المتصفح. انسخ اسم الطعام الناتج والصقه في حقل البحث في التطبيق. ويمكنك استخدام ميكروفون لوحة مفاتيح الهاتف مباشرة. دعم الصوت يختلف حسب المتصفح.</p></details>
+          <details><summary>كيف أستخدم الباركود؟</summary><p>اختر الباركود ووجّه الكاميرا إلى رمز المنتج إذا كان متصفحك يدعم المسح. انسخ الرقم والصقه في البحث للعثور على المنتج إذا كان مسجلاً في القائمة. يمكنك كتابة الاسم إذا لم يظهر المنتج.</p></details>
+          <details><summary>كيف أرجع إلى وجباتي السابقة؟</summary><p>في شاشة اختيار الطعام افتح قائمة المزيد، ثم اختر آخر وجبة أو وجباتي المفضلة.</p></details>
+          </section>
+          <script>
+          (()=>{
+          const $=id=>document.getElementById(id), help=$('cd-help'), panel=$('cd-panel'), area=$('cd-tools-area'), status=$('cd-status'), result=$('cd-result'), video=$('cd-camera');
+          let stream=null, recognition=null, generation=0;
+          function stop(){generation++;if(recognition){try{recognition.abort()}catch(e){} recognition=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;video.hidden=true;}
+          function open(){panel.hidden=false;help.setAttribute('aria-expanded','true');$('cd-close').focus();}
+          function close(){stop();panel.hidden=true;help.setAttribute('aria-expanded','false');help.focus();}
+          help.addEventListener('click',()=>panel.hidden?open():close());$('cd-close').addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});window.addEventListener('pagehide',stop);
+          $('cd-stop').onclick=()=>{stop();status.textContent='تم الإيقاف.'};
+          $('cd-voice').onclick=()=>{stop();area.hidden=false;const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status.textContent='استخدم ميكروفون لوحة مفاتيح الهاتف في حقل البحث.';return}const token=generation;try{recognition=new R();recognition.lang='ar-IQ';recognition.interimResults=false;recognition.onresult=e=>{if(token!==generation)return;result.value=e.results[0][0].transcript;status.textContent='انسخ الاسم والصقه في بحث الأطعمة.'};recognition.onerror=()=>{if(token===generation)status.textContent='يمكنك استخدام ميكروفون لوحة مفاتيح الهاتف أو الكتابة.'};recognition.onend=()=>{if(token===generation)recognition=null};recognition.start();status.textContent='تحدث باسم الطعام؛ قد يستخدم المتصفح خدمة التعرف على الصوت عبر الإنترنت.';}catch(e){status.textContent='استخدم ميكروفون لوحة مفاتيح الهاتف أو الكتابة.'}};
+          $('cd-barcode').onclick=async()=>{stop();area.hidden=false;const token=generation;if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){status.textContent='المسح غير متاح في هذا المتصفح. اكتب رقم الباركود أو اسم المنتج.';return}try{const detector=new BarcodeDetector();const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(token!==generation){acquired.getTracks().forEach(t=>t.stop());return}stream=acquired;video.srcObject=stream;video.hidden=false;await video.play();status.textContent='وجّه الكاميرا إلى الباركود.';const scan=async()=>{if(token!==generation||!stream)return;try{const codes=await detector.detect(video);if(token!==generation)return;if(codes.length){result.value=codes[0].rawValue;stop();status.textContent='انسخ الرقم والصقه في بحث الأطعمة.';return}}catch(e){}if(token===generation)setTimeout(scan,250)};scan();}catch(e){if(token!==generation)return;stop();status.textContent='اكتب رقم الباركود أو اسم المنتج.'}};
+          $('cd-copy').onclick=async()=>{if(!result.value.trim()){result.focus();return}try{await navigator.clipboard.writeText(result.value);close();}catch(e){result.focus();result.select();status.textContent='انسخ النص المحدد ثم الصقه في حقل البحث.'}};
+          })();
+          </script>
+          '''
+          (p/'index.html').write_text(h.replace('</body>',help_html+'</body>'))
           PY
           test -s public/index.html
           test -s public/app/main.dart.js
