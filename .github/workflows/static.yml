@@ -366,6 +366,29 @@ jobs:
           CALCULATOR_STARTUP
           node --check public/calculator/flutter_bootstrap_start.js
           node --check public/calculator/pdf_setup_start.mjs
+          # V19: only the stable calculator route, preserving the existing catalogue and storage.
+          cat calculator-next-build/*.b64 | base64 -d > /tmp/v19-web-payload.zip
+          echo '4b44a2ad82c7c0283d98fed006f55e222b91c96592557aecfd54dd28c128bace  /tmp/v19-web-payload.zip' | sha256sum -c -
+          echo 'ff8c2c8aeda8c4f6b0b403fee58b7b51c8a12b77c02eb0ed0fd02e5943f62bd1  public/calculator/assets/assets/data/food_catalog.json' | sha256sum -c -
+          unzip -oq /tmp/v19-web-payload.zip -d public/calculator
+          python3 - <<'CALCULATOR_V19'
+          from pathlib import Path
+          import hashlib
+          p=Path('public/calculator')
+          h=(p/'index.html').read_text()
+          assert h.count('src="flutter_bootstrap_start.js"')==1
+          h=h.replace('src="flutter_bootstrap_start.js"','src="flutter_bootstrap_start19.js"')
+          anchor='<details><summary>كيف أحفظ السجل الصحي أو أشاركه؟</summary>'
+          assert h.count(anchor)==1
+          extra='<details><summary>كيف أستخدم تصحيح فقط؟</summary><p>من الرئيسية اختر «تصحيح فقط» عند عدم وجود وجبة. استخدم القيم المعتمدة في خطة طبيبك للسكر المستهدف ومعامل التصحيح والحد المسموح. تحقق من الإنسولين النشط ومن السماح بالتصحيح الآن؛ لا تكرر الجرعة ولا تصحح ارتفاعاً بعد علاج الهبوط.</p></details><details><summary>كيف أتعامل مع الهبوط؟</summary><p>عالج الهبوط فوراً وفق خطتك، ثم شغّل المؤقت وأعد القياس بعد 15 دقيقة. لا تفترض زوال الهبوط بمجرد انتهاء المؤقت. عند وجود وجبة، تبقى اختياراتك في الشاشة نفسها. بعد التأكد من التعافي أدخل كارب علاج الهبوط الموجود فعلاً ضمن الوجبة، أو صفراً إذا كان منفصلاً، لتجنب خصمه مرتين. من الرئيسية اختر «علاج الهبوط فقط» لعرض خطة الكارب السريع المحفوظة ومؤقت إعادة القياس. للأطفال اتبع خطة الطبيب الخاصة بهم.</p></details>'
+          (p/'index.html').write_text(h.replace(anchor,extra+anchor))
+          assert (p/'assets/assets/data/food_catalog.json').read_bytes()==Path('public/preview17/assets/assets/data/food_catalog.json').read_bytes()
+          assert b'/carb-dose/preview19/' not in (p/'main.v19.dart.js').read_bytes()
+          assert '"mainJsPath":"main.v19.dart.js"' in (p/'flutter_bootstrap_start19.js').read_text()
+          assert (p/'main.dart.js').is_file() and (p/'flutter_bootstrap_start.js').is_file()
+          CALCULATOR_V19
+          node --check public/calculator/main.v19.dart.js
+          node --check public/calculator/flutter_bootstrap_start19.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
