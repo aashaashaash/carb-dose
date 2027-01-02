@@ -157,17 +157,28 @@ jobs:
                       js=js.replace('"'+a+'"','"'+b+'"')
                       found+=n
               assert found,original
+          # Remove redundant food text; distinguish PDF export from optional platform transmission.
+          wording2=json.loads("[[\"اختر طعامك حسب طريقة تحضيره وأدخل فقط وزن ما ستأكله بالغرام. نتائج الوصفات تقديرية، وقد تختلف حسب المكونات.\",\"أدخل فقط وزن ما ستأكله بالغرام.\"],[\"Choose the matching preparation and enter just the portion weight in grams. Recipe estimates vary with ingredients.\",\"Enter just the portion weight in grams.\"],[\"مشاركة مع فريق المتابعة الطبية\",\"إرسال مباشر إلى منصة المتابعة\"],[\"Share with the medical follow-up team\",\"Send directly to follow-up platform\"],[\"حفاظًا على الخصوصية، لا تُرسل بيانات مرضى حقيقية قبل اكتمال مراجعة الخصوصية.\",\"هذه الصفحة للإرسال المباشر إلى المنصة. للبيانات الصحية الحقيقية استخدم حفظ PDF محلياً إلى أن تكتمل مراجعة خصوصية الربط.\"],[\"Do not share real patient information until the privacy review is complete.\",\"This page sends directly to the platform. For real health data, save a PDF locally until the connection’s privacy review is complete.\"],[\"سجّل دخولك بحساب ولي الأمر المرتبط بالملف. لا تُرسل السجلات تلقائياً.\",\"تسجيل الدخول بحساب ولي الأمر مطلوب للإرسال إلى المنصة فقط. حفظ PDF ومشاركته لا يحتاجان إلى هذا الحساب، ولا يُرسل شيء تلقائياً.\"],[\"Sign in with a linked guardian account. No automatic sharing.\",\"Guardian account sign-in is only for sending to the platform. PDF export does not require it. Nothing is sent automatically.\"],[\"سجلات اختيارية وتصدير PDF\",\"حفظ ومشاركة السجلات بصيغة PDF\"],[\"Optional records and PDF export\",\"Save and share records as PDF\"],[\"يحتوي ملف PDF على بياناتك الصحية المسجلة. شاركه مع جهة موثوقة فقط.\",\"يمكنك حفظ ملف PDF أو مشاركته مع طبيبك أو جهة موثوقة تختارها. يحتوي الملف على بياناتك الصحية.\"],[\"The PDF contains your recorded health information. Share it only with a trusted recipient.\",\"Save the PDF or share it with a doctor or trusted recipient of your choice. It contains your health information.\"],[\"تُحفظ الجرعة المحسوبة بشكل منفصل. سجّل فقط الجرعة التي أخذتها فعلاً.\",\"اضغط على أيقونة PDF في الأعلى لحفظ السجلات المعروضة أو مشاركتها مع من تختار، دون حساب المنصة. سجّل فقط الجرعة التي أخذتها فعلاً؛ تُحفظ الجرعة المحسوبة منفصلة.\"],[\"Calculated doses are saved separately. Enter only doses actually taken.\",\"Use the PDF icon above to save or share displayed records with a recipient of your choice, without a platform account. Enter only doses actually taken; calculated doses are kept separately.\"]]")
+          for original,replacement in wording2:
+              found=0
+              for a in {original,escaped(original)}:
+                  b=escaped(replacement) if a==escaped(original) and not original.isascii() else replacement
+                  n=js.count('"'+a+'"')
+                  if n:
+                      js=js.replace('"'+a+'"','"'+b+'"')
+                      found+=n
+              assert found,original
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v15.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v16.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v15.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v15.dart.js"'))
+          (p/'flutter_bootstrap.v16.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v16.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v15.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v15.js'))
+          (p/'pdf_setup.v16.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v16.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v15.mjs"')
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v16.mjs"')
           assert '</body>' in h
           help_html = r'''
           <style>
@@ -195,6 +206,7 @@ jobs:
           <details><summary>كيف أبحث بالصوت؟</summary><p>اختر البحث الصوتي واسمح بالميكروفون إذا طلب المتصفح. انسخ اسم الطعام الناتج والصقه في حقل البحث في التطبيق. ويمكنك استخدام ميكروفون لوحة مفاتيح الهاتف مباشرة. دعم الصوت يختلف حسب المتصفح.</p></details>
           <details><summary>كيف أستخدم الباركود؟</summary><p>اختر الباركود ووجّه الكاميرا إلى رمز المنتج إذا كان متصفحك يدعم المسح. انسخ الرقم والصقه في البحث للعثور على المنتج إذا كان مسجلاً في القائمة. يمكنك كتابة الاسم إذا لم يظهر المنتج.</p></details>
           <details><summary>ماذا أفعل إذا لم أجد طعاماً أو وصفة؟</summary><p>للمنتج: راجع البطاقة الغذائية أو مصدر موثوق مثل <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. من الخيارات المتقدمة اختر «إضافة منتج / باركود» وأدخل وزن الحصة وكاربها الكلي. للوصفة: اختر المكونات وأوزانها، ثم «حفظ وصفة» وأدخل وزن الطبخة النهائي؛ عند تعذر الوزن يمكن تقدير المكونات للمراجعة أولاً. المنتجات والوصفات الشخصية تحفظ على جهازك ولا تُنشر للآخرين. أنت مسؤول عن التحقق من مدخلاتك.</p></details>
+          <details><summary>كيف أحفظ السجل الصحي أو أشاركه؟</summary><p>من السجل الصحي اختر المدة، ثم اضغط على أيقونة PDF أعلى الشاشة. احفظ الملف على جهازك أو شاركه مع طبيب أو شخص موثوق تختاره عبر وسائل المشاركة المتاحة على جهازك، مثل واتساب. لا تحتاج إلى تسجيل دخول للمنصة لحفظ PDF. الإرسال المباشر إلى منصة المتابعة وظيفة منفصلة واختيارية.</p></details>
           <details><summary>كيف أرجع إلى وجباتي السابقة؟</summary><p>في شاشة اختيار الطعام افتح قائمة المزيد، ثم اختر آخر وجبة أو وجباتي المفضلة.</p></details>
           </section>
           <script>
