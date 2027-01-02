@@ -232,6 +232,40 @@ jobs:
           test -s public/api/v1/catalog.json
           test ! -e public/easy/index.html
           touch public/.nojekyll
+          # Publish the separately built, tested V17 while keeping V16 and the production app unchanged.
+          cat preview17-build/*.b64 | base64 -d > /tmp/v17-web-payload.zip
+          echo 'da98965e13064fc73b98c1fa474e4731a9b284ef21fff5cdcd9ed529cce5fece  /tmp/v17-web-payload.zip' | sha256sum -c -
+          cp -a public/preview public/preview17
+          unzip -oq /tmp/v17-web-payload.zip -d public/preview17
+          rm -f public/preview17/main.v16.dart.js public/preview17/flutter_bootstrap.v16.js public/preview17/pdf_setup.v16.mjs
+          python3 - <<'V17_HELP'
+          from pathlib import Path
+          import json
+          old=Path('public/preview')
+          new=Path('public/preview17')
+          a=json.loads((old/'assets/assets/data/food_catalog.json').read_text())
+          b=json.loads((new/'assets/assets/data/food_catalog.json').read_text())
+          assert a==b and len(b['foods'])==432 and all(x['enabled'] for x in b['foods'])
+          old_html=(old/'index.html').read_text()
+          start=old_html.index('<style>\n#cd-help')
+          help_html=old_html[start:old_html.rfind('</body>')]
+          help_html=help_html.replace('https://fdc.nal.usda.gov/','https://fdc.nal.usda.gov/food-search/')
+          help_html=help_html.replace('من الخيارات المتقدمة اختر «إضافة منتج / باركود» وأدخل وزن الحصة وكاربها الكلي.','اضغط «إضافة منتج جديد» من نتائج البحث وأدخل اسمه والكارب لكل 100 غرام.')
+          help_html=help_html.replace('ثم «حفظ وصفة»','ثم «إضافة وصفة منزلية»')
+          help_html=help_html.replace('في شاشة اختيار الطعام افتح قائمة المزيد، ثم اختر آخر وجبة أو وجباتي المفضلة.','احفظ وجبتك باسم، ثم ابحث عنها في حقل البحث العادي. تظهر الوجبات والوصفات والمنتجات الشخصية بعبارة «أضفتها أنت».')
+          p=new/'index.html'
+          h=p.read_text()
+          assert 'cd-install.js' in h and '</body>' in h
+          p.write_text(h.replace('</body>',help_html+'</body>'))
+          assert 'preview17/' in h
+          assert 'beforeinstallprompt' in (new/'cd-install.js').read_text()
+          assert 'serviceWorker.register' in (new/'cd-install.js').read_text()
+          assert (new/'main.dart.js').stat().st_size>5000000
+          assert 'scope' in json.loads((new/'manifest.json').read_text())
+          V17_HELP
+          node --check public/preview17/cd-install.js
+          node --check public/preview17/cd-install-sw.js
+          node --check public/preview17/main.dart.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
