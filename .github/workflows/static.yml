@@ -389,6 +389,38 @@ jobs:
           CALCULATOR_V19
           node --check public/calculator/main.v19.dart.js
           node --check public/calculator/flutter_bootstrap_start19.js
+          # V21: web speech, barcode scanning and personal low-treatment options.
+          cat calculator-search-build/*.b64 | base64 -d > /tmp/v21-web-payload.zip
+          echo 'd2add13cb82c519e6a2c8cbccb74351da506a3d33e0e60a817c3809b6a3502fa  /tmp/v21-web-payload.zip' | sha256sum -c -
+          unzip -oq /tmp/v21-web-payload.zip -d public/calculator
+          python3 - <<'CALCULATOR_V21'
+          from pathlib import Path
+          p=Path('public/calculator')
+          h=(p/'index.html').read_text()
+          boot='<script defer src="flutter_bootstrap_start19.js"></script>'
+          assert h.count(boot)==1
+          h=h.replace(boot,'<script defer src="zxing-v21.js"></script>\n<script defer src="carb-tools-v21.js"></script>\n<script defer src="flutter_bootstrap_start21.js"></script>')
+          h=h.replace('إذا لم يعمل في متصفحك، استخدم زر البحث الصوتي في المساعدة أو ميكروفون لوحة المفاتيح. تحقق من الاسم قبل الاختيار.','اسمح بالميكروفون وقل اسم الطعام فقط؛ قد يستخدم المتصفح خدمة التعرف على الصوت عبر الإنترنت. يدخل الاسم في البحث تلقائياً. إذا تعذّر الصوت استخدم ميكروفون لوحة المفاتيح؛ تحقق من الاسم قبل الاختيار.')
+          h=h.replace('إذا لم يعمل المسح، استخدم زر الباركود في المساعدة أو اكتب الاسم أو الرقم يدوياً.','اضغط فتح الكاميرا واسمح باستخدامها، أو أدخل رقم الباركود في النافذة نفسها. إذا لم يوجد المنتج، أضفه من البطاقة الغذائية. لا يُرفع تصوير الكاميرا إلى خدمة خارجية.')
+          h=h.replace('من الرئيسية اختر «علاج الهبوط فقط» لعرض خطة الكارب السريع المحفوظة ومؤقت إعادة القياس.','من الرئيسية اختر «علاج الهبوط فقط». قبل حدوث الهبوط اضغط إعداد خطة رفع الهبوط، واكتب كمية الكارب السريع والبدائل الموصوفة من الطبيب للمنتجات نفسها واحفظها. تظهر البدائل والكمية الموصوفة إن توفرت، وبعد العلاج شغّل مؤقت إعادة القياس.')
+          lines=h.splitlines()
+          for i,line in enumerate(lines):
+              if line.strip().startswith("$('cd-voice').onclick="):
+                  lines[i]="$('cd-voice').onclick=async()=>{stop();area.hidden=false;if(!window.confirm('قد يستخدم المتصفح خدمة التعرف على الصوت. قل اسم الطعام فقط. هل تريد المتابعة؟'))return;const token=generation;try{const v=await window.carbDoseVoice(false,p=>{if(token===generation)status.textContent=p==='ready'?'تحدث باسم الطعام الآن.':'جاري التعرّف على الصوت…';});if(token!==generation)return;if(v&&!v.startsWith('ERROR:')){result.value=v;status.textContent='انسخ الاسم والصقه في بحث الأطعمة.';}else status.textContent='استخدم ميكروفون لوحة المفاتيح أو الكتابة.';}catch(e){status.textContent='استخدم ميكروفون لوحة المفاتيح أو الكتابة.'}};"
+              if line.strip().startswith("$('cd-barcode').onclick="):
+                  lines[i]="$('cd-barcode').onclick=async()=>{stop();area.hidden=false;try{const v=await window.carbDoseScan(false);if(v){result.value=v;status.textContent='انسخ الرقم والصقه في بحث الأطعمة.';}}catch(e){status.textContent='اكتب رقم الباركود أو اسم المنتج.'}};"
+              if line.strip().startswith("$('cd-stop').onclick="):
+                  lines[i]="$('cd-stop').onclick=()=>{stop();window.carbDoseCancelVoice?.();status.textContent='تم الإيقاف.'};"
+          (p/'index.html').write_text('\n'.join(lines)+'\n')
+          assert (p/'assets/assets/data/food_catalog.json').read_bytes()==Path('public/preview17/assets/assets/data/food_catalog.json').read_bytes()
+          assert b'/carb-dose/preview21/' not in (p/'main.v21.dart.js').read_bytes()
+          assert '"mainJsPath":"main.v21.dart.js"' in (p/'flutter_bootstrap_start21.js').read_text()
+          assert (p/'zxing-v21-LICENSE.txt').is_file()
+          CALCULATOR_V21
+          node --check public/calculator/main.v21.dart.js
+          node --check public/calculator/flutter_bootstrap_start21.js
+          node --check public/calculator/carb-tools-v21.js
+          node --check public/calculator/zxing-v21.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
