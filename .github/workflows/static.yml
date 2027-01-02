@@ -312,6 +312,60 @@ jobs:
           V18_HELP
           node --check public/calculator/main.dart.js
           node --check public/calculator/cd-install.js
+          # Faster calculator startup without waiting on the removed/deprecated Flutter worker
+          # or on the optional PDF module. Keep the old bootstrap for previously cached HTML.
+          python3 - <<'CALCULATOR_STARTUP'
+          from pathlib import Path
+          import hashlib
+          p=Path('public/calculator')
+          bs=(p/'flutter_bootstrap.js').read_text()
+          pos=bs.rfind('_flutter.loader.load({')
+          assert pos>0 and 'serviceWorkerSettings:' in bs[pos:]
+          expected={
+              'canvaskit/canvaskit.js':'931ae3f02e76e8ac58a1c1435d754a8740c87958b52edb9037d66e32be53eb40',
+              'canvaskit/canvaskit.wasm':'42e392d69fd05a8540cb1b2cd9b88ab2115659c9378c136d1377b3595e703839',
+              'canvaskit/chromium/canvaskit.js':'ff8dcd85cee325699499ee23ffd7567bc8086e9592c24d4d8d411f951c16bda4',
+              'canvaskit/chromium/canvaskit.wasm':'2bf5ea09d70b8eadb22bb0471c9edfd7b2bee909dbf84456c32480d944660418'
+          }
+          local=all((p/f).is_file() and hashlib.sha256((p/f).read_bytes()).hexdigest()==h for f,h in expected.items())
+          config='config:{canvasKitBaseUrl:new URL("canvaskit/",document.baseURI).href}' if local else ''
+          print('Matching local CanvasKit:',local)
+          (p/'flutter_bootstrap_start.js').write_text(bs[:pos]+'_flutter.loader.load({'+config+'}).catch(function(error){ console.error("Carb & Dose startup",error); window.dispatchEvent(new Event("cd-start-error")); });\n')
+          pdf=(p/'pdf_setup.mjs').read_text()
+          assert 'const bootstrap = document.createElement' in pdf and 'pdfjsLib' in pdf
+          (p/'pdf_setup_start.mjs').write_text(pdf.split('const bootstrap = document.createElement',1)[0])
+          h=(p/'index.html').read_text()
+          assert h.count('src="pdf_setup.mjs"')==1
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup_start.mjs"')
+          h=h.replace('</head>','<script defer src="flutter_bootstrap_start.js"></script>\n</head>')
+          splash='''<style>
+          #cd-loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#eef5f5,#d9efeb);color:#064d4a;text-align:center;font:16px system-ui;z-index:0;pointer-events:none}
+          #cd-loading[hidden]{display:none}
+          #cd-loading-inner{max-width:310px;padding:24px}
+          #cd-loading img{width:84px;height:84px;border-radius:20px}
+          #cd-loading h1{font-size:23px;margin:14px 0 9px}
+          #cd-loading p{line-height:1.7;margin:8px}
+          #cd-loading button{pointer-events:auto;background:#00675f;color:white;border:0;border-radius:12px;padding:12px 20px;font:600 16px system-ui}
+          </style>
+          <div id="cd-loading" role="status" aria-live="polite" dir="rtl"><div id="cd-loading-inner"><img src="icons/Icon-192.png" alt=""><h1>كارب وجرعة</h1><p id="cd-load-status">جاري فتح التطبيق، يرجى الانتظار لحظات...</p><button type="button" id="cd-load-retry" hidden>إعادة التحميل</button></div></div>
+          <script>
+          (()=>{const el=document.getElementById('cd-loading'),msg=document.getElementById('cd-load-status'),retry=document.getElementById('cd-load-retry');let done=false;
+          const complete=()=>{if(done)return;done=true;el.hidden=true;observer.disconnect();};
+          const observer=new MutationObserver(()=>{if(document.querySelector('flutter-view')&&document.title.trim()==='كارب وجرعة')complete();});
+          observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+          window.addEventListener('flutter-first-frame',complete,{once:true});
+          const slow=()=>{if(!done){msg.textContent='يستغرق التحميل وقتاً أطول من المعتاد. يمكنك الانتظار أو إعادة التحميل. إذا كنت داخل تطبيق آخر، جرّب فتح الرابط في Chrome أو Safari.';retry.hidden=false;}};
+          window.addEventListener('cd-start-error',slow,{once:true});
+          setTimeout(slow,18000);retry.onclick=()=>location.reload();
+          })();
+          </script>'''
+          assert h.count('<body>')==1
+          h=h.replace('<body>','<body>\n'+splash,1)
+          (p/'index.html').write_text(h)
+          assert (p/'main.dart.js').stat().st_size==5701435
+          CALCULATOR_STARTUP
+          node --check public/calculator/flutter_bootstrap_start.js
+          node --check public/calculator/pdf_setup_start.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
