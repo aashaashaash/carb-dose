@@ -70,7 +70,35 @@ jobs:
           milk['recipe_research']={'ingredient_weight_percent':{'whole_milk_powder':50,'wheat_flour':25,'oil':12.5,'sugar':12.5},'uncooked_carbs_per100g':50.785,'finished_weight_g':None,'status':'yield_required'}
           assert milk['carbs_per100g'] is None and orzo['carbs_per100g'] is None
           assert len(data['foods'])==len(by_id)
-          data['version']=20
+          # Audited metadata corrections only; no new unverified coefficients.
+          changes=json.loads("{\"apk_088\":{\"review_status\":\"custom\"},\"apk_201\":{\"review_status\":\"custom\"},\"apk_268\":{\"review_status\":\"custom\"},\"apk_277\":{\"review_status\":\"custom\"},\"apk_282\":{\"review_status\":\"custom\"},\"apk_325\":{\"name\":\"مخلمة لحم وبطاطا وبيض (بدون بصل)\",\"aliases\":[\"مخلمة لحم وبطاطا وبيض\",\"مقلمة لحم\",\"مخلمة لحم\",\"مخلمة لحم وبطاطا وبيض (نصفها بطاطا مسلوقة)\",\"Meat, boiled potatoes and eggs (50% potato)\"],\"review_status\":\"custom\",\"note\":\"تقدير حسب وزن الحصة النهائية. 25% لحم غنم مطبوخ، 50% بطاطا مسلوقة، 25% بيض مقلي. لا يدخل البصل في هذه الوصفة؛ أضفه منفصلاً عند وجوده.\",\"name_en\":\"Meat, boiled potatoes and eggs (without onion)\",\"note_en\":\"Estimated from final weight. 25% Lamb, ground, cooked, broiled, 50% Potatoes, boiled, cooked without skin, flesh, without salt, 25% Egg, whole, cooked, fried Onion is not included in this estimate.\"},\"apk_337\":{\"review_status\":\"custom\"},\"apk_340\":{\"review_status\":\"custom\"},\"extra_029\":{\"review_status\":\"custom\"},\"rice_anbar_dry\":{\"review_status\":\"custom\"},\"rice_anbar_cooked\":{\"review_status\":\"custom\"},\"rice_basmati_cooked\":{\"name\":\"أرز بسمتي مطبوخ بالبخار (تمن بسمتي)\",\"aliases\":[\"أرز بسمتي (تمن بسمتي)\",\"بسمتي\",\"رز بسمتي\",\"أرز طويل الحبة بسمتي\",\"أرز بسمتي (تمن بسمتي) مطبوخ بالبخار جاهز للتسخين\"],\"name_en\":\"Steamed basmati rice, cooked, ready to heat\"},\"spinach_red_beans\":{\"review_status\":\"custom\"},\"dates_mean\":{\"review_status\":\"custom\"},\"legacy_pending_020\":{\"note\":\"يلزم وزن الحليب والعجين والسكر والمكسرات والقشطة والوزن النهائي بعد التحضير.\",\"note_en\":\"Ingredient weights and finished yield are required.\"},\"legacy_pending_062\":{\"note\":\"يلزم تحديد نسبة لب التمر الهندي إلى الماء في المشروب غير المحلى؛ عدم إضافة السكر لا يعني انعدام الكارب.\",\"note_en\":\"Unsweetened drink: pulp-to-water ratio required; no added sugar does not mean zero carbohydrate.\"},\"legacy_pending_078\":{\"note\":\"يلزم تحديد نوع الجبن أو الملصق الغذائي. عدم احتواء الجبن على زيت نباتي لا يثبت أن الكارب صفر.\",\"note_en\":\"Cheese type or nutrition label required; absence of vegetable oil does not imply zero carbs.\"},\"legacy_pending_090\":{\"note\":\"الوصفة المقترحة: 80% شعرية مطبوخة و20% قطر بالوزن. يلزم توثيق نوع الشعرية وكمية السكر في القطر والوزن النهائي.\",\"note_en\":\"Proposed recipe: 80% cooked vermicelli and 20% syrup by weight. Verify pasta and syrup sugar concentration and finished weight.\"},\"legacy_pending_192\":{\"note\":\"يلزم تحديد وصفة الشكرلمة ووزن الطحين والسكر والدهن والوزن بعد الخَبز.\",\"note_en\":\"Flour, sugar and fat weights plus baked yield required.\"},\"legacy_pending_213\":{\"note\":\"يلزم تحديد وزن العجين وحشوة اللحم والإضافات بعد الخَبز.\",\"note_en\":\"Baked dough and meat filling weights required.\"},\"legacy_pending_263\":{\"note\":\"يلزم تحديد وزن عجينة القطايف والجوز والسكر والقطر الممتص والوزن النهائي.\",\"note_en\":\"Dough, walnuts, sugar, absorbed syrup and finished weight required.\"},\"legacy_pending_296\":{\"note\":\"يلزم تأكيد الحشوة: جوز الهند أم لب الجوز، وأوزان العجين والحشوة والسكر والوزن بعد الخَبز.\",\"note_en\":\"Confirm coconut versus walnut filling, dough, sugar, filling weights and baked yield.\"},\"legacy_pending_297\":{\"note\":\"يلزم تحديد أنواع المكسرات ونسبها ووزن العجين والسكر والوزن بعد الخَبز.\",\"note_en\":\"Nut types/proportions, dough, sugar and baked yield required.\"},\"legacy_pending_191\":{\"note\":\"مرجع المعكرونة القمحية المسلوقة السادة قريب، لكن لم يُتحقق من تطابق نوع الشعرية وامتصاص الماء. يلزم ملصق الشعرية ووزنها قبل الطبخ وبعده.\",\"note_en\":\"Plain cooked wheat pasta is a candidate reference, not a verified match. Verify product and dry/cooked yield.\"},\"legacy_pending_343\":{\"name\":\"منكّه مانجو (المنتج غير محدد)\",\"name_en\":\"Mango flavouring (product unspecified)\",\"aliases\":[\"منكه (اسم قديم غير محدد)\",\"منكه\"],\"note\":\"يلزم تحديد المنتج بنكهة المانجو: مسحوق أو شراب أو منكّه مركز، وصورة الملصق الغذائي.\",\"note_en\":\"Identify mango-flavoured product: powder, drink or concentrate, and nutrition label.\"}}")
+          before={x['id']:(x['carbs_per100g'],x['enabled']) for x in foods}
+          assert len(foods)==444
+          for i, fields in changes.items():
+              assert i in by_id
+              assert not {'carbs_per100g','enabled'} & fields.keys()
+              if 'review_status' in fields:
+                  assert by_id[i]['review_status']=='reference'
+              by_id[i].update(fields)
+          import math, re
+          recipe_count=0
+          for x in foods:
+              if not x['enabled']:
+                  assert x['carbs_per100g'] is None and x['calculation_mode']=='pending'
+                  continue
+              assert isinstance(x['carbs_per100g'],(int,float)) and math.isfinite(x['carbs_per100g']) and 0<=x['carbs_per100g']<=100 and x['sources']
+              weights=[float(z) for z in re.findall(r'(?<![\d.])(\d+(?:\.\d+)?)%',x['note'])]
+              values=[s.get('original_amount_per100g') for s in x['sources']]
+              if len(weights)==len(values) and len(weights)>1 and sum(weights)==100 and all(isinstance(v,(int,float)) for v in values):
+                  assert math.isclose(sum(a*b/100 for a,b in zip(weights,values)),x['carbs_per100g'],abs_tol=1e-6),x['id']
+                  recipe_count+=1
+          assert recipe_count==20,recipe_count
+          assert len({x['name'] for x in foods})==444
+          assert before=={x['id']:(x['carbs_per100g'],x['enabled']) for x in foods}
+          assert sum(x['review_status']=='custom' for x in foods)==44
+          assert sum(not x['enabled'] for x in foods)==13
+          print('Audit: 444 records, 431 active, 13 pending; 20 weighted recipe arithmetic checks passed; 13 estimates reclassified.')
+          data['version']=21
           data['updated_at']='2027-01-01T00:00:00Z'
           catalog.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           print('Removed pending breads:',len(removed),'Remaining pending:',sum(not x['enabled'] for x in foods))
@@ -93,16 +121,16 @@ jobs:
                   js=js.replace(a,b)
           assert 'نسخة تجريبية' not in js and escaped('نسخة تجريبية') not in js
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v10.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v11.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v10.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v10.dart.js"'))
+          (p/'flutter_bootstrap.v11.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v11.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v10.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v10.js'))
+          (p/'pdf_setup.v11.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v11.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v10.mjs"')
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v11.mjs"')
           assert '</body>' in h
           help_html = r'''
           <style>
