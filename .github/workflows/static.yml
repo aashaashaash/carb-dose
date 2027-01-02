@@ -266,6 +266,52 @@ jobs:
           node --check public/preview17/cd-install.js
           node --check public/preview17/cd-install-sw.js
           node --check public/preview17/main.dart.js
+          # Add V18 as an independent path; do not replace existing applications.
+          cat preview18-build/*.b64 | base64 -d > /tmp/v18-web-payload.zip
+          echo '82d359934834e32c9c7fd94e829355e8e7b7a8884f8445fea66f7cd08eaafd82  /tmp/v18-web-payload.zip' | sha256sum -c -
+          test ! -e public/calculator
+          cp -a public/preview17 public/calculator
+          unzip -oq /tmp/v18-web-payload.zip -d public/calculator
+          python3 - <<'V18_HELP'
+          from pathlib import Path
+          import json, re
+          old=Path('public/preview17')
+          new=Path('public/calculator')
+          assert (old/'assets/assets/data/food_catalog.json').read_bytes()==(new/'assets/assets/data/food_catalog.json').read_bytes()
+          html=(old/'index.html').read_text()
+          start=html.index('<style>\n#cd-help')
+          help_html=html[start:html.rfind('</body>')]
+          def faq(title, body):
+              global help_html
+              pattern=r'<details><summary>'+re.escape(title)+r'</summary><p>.*?</p></details>'
+              help_html,n=re.subn(pattern,lambda _: '<details><summary>'+title+'</summary><p>'+body+'</p></details>',help_html,flags=re.S)
+              assert n==1,title
+          faq('كيف أختار الأطعمة؟','بعد تأكيد أن لديك معاملات الجرعة، ابحث عن الطعام واضغط +. يبقى في وجبتي أعلى البحث، واكتب وزن ما ستأكله بالغرام. اختر حالة الطعام المطابقة للوزن. مجموع الكارب يتحدث تلقائياً. انزل إلى معاملات الجرعة في الصفحة نفسها بعد مراجعة كامل الوجبة.')
+          faq('كيف أبحث بالصوت؟','من قائمة «المزيد» (⋯) اختر البحث الصوتي. إذا لم يعمل في متصفحك، استخدم زر البحث الصوتي في المساعدة أو ميكروفون لوحة المفاتيح. تحقق من الاسم قبل الاختيار.')
+          faq('كيف أستخدم الباركود؟','من قائمة «المزيد» (⋯) اختر الباركود. إذا لم يعمل المسح، استخدم زر الباركود في المساعدة أو اكتب الاسم أو الرقم يدوياً.')
+          faq('ماذا أفعل إذا لم أجد طعاماً أو وصفة؟','جرّب اسماً آخر. راجع البطاقة الغذائية أو <a href="https://fdc.nal.usda.gov/food-search/" target="_blank" rel="noopener noreferrer">ابحث في USDA</a>. للمنتج اختر إضافة منتج، وللطبخة اختر مكوناتها وأوزانها الفعلية واحداً واحداً ثم إضافة وصفة. لا تخمّن قيمة الكارب غير المعروفة.')
+          faq('كيف أرجع إلى وجباتي السابقة؟','من «المزيد» اختر حفظ وجبة بعد إدخال الأطعمة وأوزانها، وسمّها. لاحقاً ابحث عن الاسم في حقل البحث أو اختر وجبات محفوظة أو آخر وجبة. راجع المكونات والأوزان وعدّلها عند الحاجة. حفظ وجبة يسترجع المكونات، أما حفظ وصفة فيجمعها في صنف واحد.')
+          extra='<details><summary>كيف أضيف منتجاً جديداً؟</summary><p>١. اضغط «إضافة منتج» أو «المزيد» ثم إضافة منتج جديد. ٢. اكتب الاسم والكربوهيدرات الكلية لكل 100 غرام من البطاقة الغذائية أو مصدر موثوق مطابق، وليس السكر وحده. ٣. أضف الباركود اختيارياً، وأكد البيانات واحفظ. ٤. ابحث عنه بالاسم وأدخل وزن حصتك. يظهر بلون مختلف وعبارة «أضفتها أنت»، ويحفظ على جهازك فقط.</p></details><details><summary>كيف أضيف وصفة منزلية؟</summary><p>١. ابدأ بوجبة فارغة واختر كل مكونات الطبخة وأوزانها الفعلية حسب حالتها. ٢. اضغط «إضافة وصفة» أو المزيد ثم إضافة وصفة منزلية. ٣. راجع المكونات والأوزان والكارب الكلي. ٤. سمّ الوصفة وأدخل وزن الطبخة كاملة بعد التحضير، ثم احفظ. ٥. ابحث عنها لاحقاً وأدخل وزن حصتك فقط إذا بقيت نسب المكونات وطريقة التحضير نفسها. تظهر بعبارة «أضفتها أنت».</p></details>'
+          anchor='<details><summary>كيف أحفظ السجل الصحي أو أشاركه؟</summary>'
+          assert help_html.count(anchor)==1
+          help_html=help_html.replace(anchor,extra+anchor)
+          p=new/'index.html'
+          h=p.read_text()
+          assert h.count('/carb-dose/preview18/')==1 and '</head>' in h and '</body>' in h
+          h=h.replace('/carb-dose/preview18/','/carb-dose/calculator/')
+          assert 'cd-install.js' not in h
+          h=h.replace('</head>','<script defer src="cd-install.js"></script>\n</head>')
+          p.write_text(h.replace('</body>',help_html+'</body>'))
+          assert (new/'assets/fonts/MaterialIcons-Regular.otf').stat().st_size==20388
+          assert 'scope' in json.loads((new/'manifest.json').read_text())
+          main=new/'main.dart.js'
+          assert main.stat().st_size==5701434
+          js=main.read_bytes()
+          assert js.count(b'/carb-dose/preview18/')==1
+          main.write_bytes(js.replace(b'/carb-dose/preview18/',b'/carb-dose/calculator/'))
+          V18_HELP
+          node --check public/calculator/main.dart.js
+          node --check public/calculator/cd-install.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
