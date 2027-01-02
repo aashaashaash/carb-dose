@@ -116,21 +116,21 @@ jobs:
                       changed+=n
           assert changed, 'Support label not found; refusing to deploy'
           # Replace the existing footer wording without implying clinical validation.
-          for source,target in [('نسخة تجريبية للواجهة – ليست للاستخدام العلاجي','أداة لحساب الكارب – لا تعتمد الجرعات حتى اكتمال التحقق الطبي'),('Interface preview · Not for treatment','Carbohydrate calculator – do not rely on doses until clinical validation')]:
+          for source,target in [('نسخة تجريبية للواجهة – ليست للاستخدام العلاجي','أداة مساعدة لحساب الكارب – اتبع خطة الجرعات التي يحددها طبيبك'),('Interface preview · Not for treatment','Carbohydrate calculator – follow your clinician’s dosing plan')]:
               for a,b in {(source,target),(escaped(source),escaped(target))}:
                   js=js.replace(a,b)
           assert 'نسخة تجريبية' not in js and escaped('نسخة تجريبية') not in js
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v11.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v12.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v11.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v11.dart.js"'))
+          (p/'flutter_bootstrap.v12.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v12.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v11.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v11.js'))
+          (p/'pdf_setup.v12.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v12.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v11.mjs"')
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v12.mjs"')
           assert '</body>' in h
           help_html = r'''
           <style>
