@@ -144,17 +144,30 @@ jobs:
               for a,b in {(source,target),(escaped(source),escaped(target))}:
                   js=js.replace(a,b)
           assert 'نسخة تجريبية' not in js and escaped('نسخة تجريبية') not in js
+          # Help users who cannot locate a food and clarify local product ownership.
+          wording=json.loads("[[\"لا توجد أطعمة مطابقة\",\"لم تجد الصنف؟\\nمنتج: ابحث عن الكارب في البطاقة الغذائية أو USDA، ثم من الخيارات المتقدمة اختر «إضافة منتج».\\nوصفة: جزّئ الوجبة إلى مكوناتها وأوزانها؛ قدّرها للمراجعة عند تعذر الوزن.\\nالإضافات خاصة بجهازك، وأنت مسؤول عن صحة مدخلاتك.\"],[\"No matching foods\",\"Food not found?\\nProduct: check the label or USDA, then choose Add product in Advanced options.\\nRecipe: break the meal into ingredients and weights; estimate only for review if weighing is unavailable.\\nYour additions stay on this device. You are responsible for checking your entries.\"],[\"لا توجد أصناف مطابقة. جرّب اسمًا آخر.\",\"لم تجد الصنف؟\\nمنتج: ابحث عن الكارب في البطاقة الغذائية أو USDA، ثم من الخيارات المتقدمة اختر «إضافة منتج».\\nوصفة: جزّئ الوجبة إلى مكوناتها وأوزانها؛ قدّرها للمراجعة عند تعذر الوزن.\\nالإضافات خاصة بجهازك، وأنت مسؤول عن صحة مدخلاتك.\"],[\"No matching foods. Try another name.\",\"Food not found?\\nProduct: check the label or USDA, then choose Add product in Advanced options.\\nRecipe: break the meal into ingredients and weights; estimate only for review if weighing is unavailable.\\nYour additions stay on this device. You are responsible for checking your entries.\"],[\"منتج وباركود\",\"إضافة منتج / باركود\"],[\"Label / barcode\",\"Add product / barcode\"],[\"منتج شخصي يُحفظ على هذا الجهاز فقط ولا يُنشر للآخرين. أدخل وزن الحصة بالغرام والكارب الكلي لنفس الحصة.\",\"منتج شخصي يُحفظ على هذا الجهاز فقط ولا يُنشر للآخرين. أنت مسؤول عن التحقق من صحة البيانات. أدخل وزن الحصة بالغرام والكارب الكلي لنفس الحصة.\"],[\"Personal product on this device only. Enter the weight and total carbs for the same serving.\",\"Personal product on this device only. You are responsible for checking your entries. Enter serving weight and total carbs for that same serving.\"],[\"راجعت البيانات، احفظ\",\"أؤكد صحة البيانات وأحفظ\"],[\"Verified, save\",\"Confirm details and save\"]]")
+          for original,replacement in wording:
+              found=0
+              for a in {original,escaped(original)}:
+                  # Dart JS strings use escaped Unicode and escaped line breaks.
+                  b=escaped(replacement) if a==escaped(original) and not original.isascii() else replacement
+                  b=b.replace('\n','\\n')
+                  n=js.count('"'+a+'"')
+                  if n:
+                      js=js.replace('"'+a+'"','"'+b+'"')
+                      found+=n
+              assert found,original
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v14.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v15.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v14.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v14.dart.js"'))
+          (p/'flutter_bootstrap.v15.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v15.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v14.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v14.js'))
+          (p/'pdf_setup.v15.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v15.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v14.mjs"')
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v15.mjs"')
           assert '</body>' in h
           help_html = r'''
           <style>
@@ -181,6 +194,7 @@ jobs:
           <details><summary>كيف أضيف الوزن أو أعدّل الوجبة؟</summary><p>أدخل وزن كل طعام بالغرام في قسم الوجبة. يمكنك تعديل الوزن أو إزالة الطعام من الوجبة، ثم مراجعة المجموع.</p></details>
           <details><summary>كيف أبحث بالصوت؟</summary><p>اختر البحث الصوتي واسمح بالميكروفون إذا طلب المتصفح. انسخ اسم الطعام الناتج والصقه في حقل البحث في التطبيق. ويمكنك استخدام ميكروفون لوحة مفاتيح الهاتف مباشرة. دعم الصوت يختلف حسب المتصفح.</p></details>
           <details><summary>كيف أستخدم الباركود؟</summary><p>اختر الباركود ووجّه الكاميرا إلى رمز المنتج إذا كان متصفحك يدعم المسح. انسخ الرقم والصقه في البحث للعثور على المنتج إذا كان مسجلاً في القائمة. يمكنك كتابة الاسم إذا لم يظهر المنتج.</p></details>
+          <details><summary>ماذا أفعل إذا لم أجد طعاماً أو وصفة؟</summary><p>للمنتج: راجع البطاقة الغذائية أو مصدر موثوق مثل <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. من الخيارات المتقدمة اختر «إضافة منتج / باركود» وأدخل وزن الحصة وكاربها الكلي. للوصفة: اختر المكونات وأوزانها، ثم «حفظ وصفة» وأدخل وزن الطبخة النهائي؛ عند تعذر الوزن يمكن تقدير المكونات للمراجعة أولاً. المنتجات والوصفات الشخصية تحفظ على جهازك ولا تُنشر للآخرين. أنت مسؤول عن التحقق من مدخلاتك.</p></details>
           <details><summary>كيف أرجع إلى وجباتي السابقة؟</summary><p>في شاشة اختيار الطعام افتح قائمة المزيد، ثم اختر آخر وجبة أو وجباتي المفضلة.</p></details>
           </section>
           <script>
