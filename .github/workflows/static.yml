@@ -115,7 +115,14 @@ jobs:
           verm['aliases']=list(dict.fromkeys(['شعرية قمح مطبوخة',*verm['aliases'],'شعرية قمح مسلوقة','شعريه مسلوقه','شعرية قمح']))
           assert len(foods)==443 and sum(x['enabled'] for x in foods)==432 and sum(not x['enabled'] for x in foods)==11
           assert len({x['name'] for x in foods})==443
-          data['version']=22
+          # Hide only the 11 unresolved disabled entries at the owner's request.
+          unresolved={x['id'] for x in foods if not x['enabled']}
+          assert unresolved=={'legacy_pending_020','legacy_pending_062','legacy_pending_078','legacy_pending_089','legacy_pending_090','legacy_pending_192','legacy_pending_213','legacy_pending_263','legacy_pending_296','legacy_pending_297','legacy_pending_314'}
+          assert all(x['carbs_per100g'] is None and x['calculation_mode']=='pending' for x in foods if x['id'] in unresolved)
+          foods[:]=[x for x in foods if x['id'] not in unresolved]
+          assert len(foods)==432 and all(x['enabled'] for x in foods)
+          print('Removed 11 disabled items only; 432 active foods preserved.')
+          data['version']=23
           data['updated_at']='2027-01-01T00:00:00Z'
           catalog.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
           print('Removed pending breads:',len(removed),'Remaining pending:',sum(not x['enabled'] for x in foods))
@@ -138,16 +145,16 @@ jobs:
                   js=js.replace(a,b)
           assert 'نسخة تجريبية' not in js and escaped('نسخة تجريبية') not in js
           (p/'main.dart.js').write_text(js)
-          shutil.copyfile(p/'main.dart.js',p/'main.v13.dart.js')
+          shutil.copyfile(p/'main.dart.js',p/'main.v14.dart.js')
           b=(p/'flutter_bootstrap.js').read_text()
           assert '"mainJsPath":"main.dart.js"' in b
-          (p/'flutter_bootstrap.v13.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v13.dart.js"'))
+          (p/'flutter_bootstrap.v14.js').write_text(b.replace('"mainJsPath":"main.dart.js"','"mainJsPath":"main.v14.dart.js"'))
           m=(p/'pdf_setup.mjs').read_text()
           assert './flutter_bootstrap.js' in m
-          (p/'pdf_setup.v13.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v13.js'))
+          (p/'pdf_setup.v14.mjs').write_text(m.replace('./flutter_bootstrap.js','./flutter_bootstrap.v14.js'))
           h=(p/'index.html').read_text()
           assert 'src="pdf_setup.mjs"' in h
-          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v13.mjs"')
+          h=h.replace('src="pdf_setup.mjs"','src="pdf_setup.v14.mjs"')
           assert '</body>' in h
           help_html = r'''
           <style>
